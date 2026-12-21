@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added (`0.2.2-lato.5`)
+- `hud.read` (`hud_read`): sidebar, boss bars, action bar, title and subtitle as plain text.
+- MCP tools `connection_status`, `connection_join` and `connection_disconnect`; the status now
+  carries the message of the disconnected screen (`disconnectMessage`).
+- The harness joins the configured server by itself when the client is outside any world, once and
+  without retry; `--no-join` turns it off.
+
+### Fixed (`0.2.2-lato.5`, ported from upstream 1.0.2)
+- `use_entity` turns the player to the middle of the entity, waits until the rotation is sent and
+  clicks the spot the look meets, so plugin NPCs react. Out of reach, it fails instead of clicking.
+- `use_item` acts on the entity or block under the crosshair like a right-click, and names it.
+
 ### Changed
 - `connection.join` re-reads `allowedJoinAddresses` from the config file when the requested
   address is not in the startup list, so an address added while the game runs can be joined without

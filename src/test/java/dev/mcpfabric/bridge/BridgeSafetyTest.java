@@ -52,8 +52,10 @@ public final class BridgeSafetyTest {
 		// The tab list is a pure read: no lease, and available with player control and server writes disabled.
 		cfg.enableWorldWrite = false;
 		RpcPolicy.check(cfg, live, new RpcContext("players.tabList", new JsonObject()));
+		RpcPolicy.check(cfg, live, new RpcContext("hud.read", new JsonObject()));
 		cfg.enableWorldWrite = true;
 		check(!RpcPolicy.isMutation("players.tabList") && RpcPolicy.readMethods().contains(new com.google.gson.JsonPrimitive("players.tabList")), "players.tabList must be advertised read-only");
+		check(!RpcPolicy.isMutation("hud.read") && RpcPolicy.readMethods().contains(new com.google.gson.JsonPrimitive("hud.read")), "hud.read must be advertised read-only");
 		cfg.enableVision = false;
 		for (String method : new String[]{"vision.screenshot", "vision.describeScene"}) rejected(() -> { RpcPolicy.check(cfg, live, new RpcContext(method, params)); return null; }, "unavailable");
 		cfg.enablePlayerControl = true;

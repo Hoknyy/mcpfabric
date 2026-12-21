@@ -10,7 +10,7 @@ public final class RpcPolicy {
 		"world.getBlock", "world.getBlocks", "world.findBlocks", "world.getTimeAndWeather", "world.getDimensions", "world.raycast",
 		"entities.query", "entities.get", "players.list", "players.get", "players.tabList", "player.getState", "player.getInventory",
 		"player.getEquipment", "player.getStatusEffects", "gui.list", "container.read", "vision.screenshot", "vision.describeScene", "nav.status",
-		"connection.status");
+		"connection.status", "hud.read");
 	private static final Set<String> STOPS = Set.of("control.stop", "control.stopAll", "control.stopUsing", "nav.stop");
 	private static final Set<String> SESSIONS = Set.of("control.acquire", "control.heartbeat", "control.release");
 	private RpcPolicy() {}

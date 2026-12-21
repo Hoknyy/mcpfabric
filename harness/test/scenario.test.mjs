@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
-import { validateScenario, checkExpectations, substitute, waitForChat, assertTarget, runScenario } from '../scenario.mjs';
+import { validateScenario, checkExpectations, substitute, waitForChat, assertTarget, runScenario, ensureConnected } from '../scenario.mjs';
 
 const identity = { uuid: '11111111-1111-1111-1111-111111111111', name: 'Tester', serverAddress: 'staging:25565', dimension: 'overworld', x: 2, y: 64, z: 3 };
 const cfg = { player: 'Tester', serverAddress: 'staging:25565', disposablePlayerUuids: [] };
@@ -201,4 +201,34 @@ test('players.tabList is a read: retried until the player leaves the tab, withou
   const result = await run(spec, bridge);
   assert.equal(result.status, 'PASS'); assert.equal(refresh, 3);
   assert.ok(!bridge.calls.some(c => c.method === 'events.getRecent'), 'a read must not be handled as an action');
+});
+
+test('a client on the disconnected screen joins the configured server once, then its identity is checked', async () => {
+  const fast = { timeout: 1, stable: 0.03, interval: 0.01 };
+  for (const [cfgPlayer, want] of [['Tester', undefined], ['SomeoneElse', /Wrong player/]]) {
+    let polls = 0;
+    const bridge = mock({ 'connection.status': () => ({ inWorld: polls++ > 2 }) });
+    const joining = ensureConnected(bridge, { ...cfg, player: cfgPlayer }, fast);
+    if (want) await assert.rejects(joining, want); else assert.equal(await joining, true);
+    assert.deepEqual(bridge.calls.filter(c => c.method === 'connection.join').map(c => c.args), [{ address: 'staging:25565' }]);
+  }
+});
+test('no join when already in a world; a refused connection is reported and never retried', async () => {
+  const there = mock({ 'connection.status': () => ({ inWorld: true }) });
+  assert.equal(await ensureConnected(there, cfg), false);
+  assert.ok(!there.calls.some(c => c.method === 'connection.join'));
+  let joined = false;
+  const banned = mock({ 'connection.join': () => { joined = true; return { connecting: true }; }, 'connection.status': () => (joined ? { inWorld: false, disconnectMessage: 'Banned' } : { inWorld: false, disconnectMessage: 'Timed out' }) });
+  await assert.rejects(ensureConnected(banned, cfg, { timeout: 1, interval: 0.01 }), /Banned/);
+  assert.equal(banned.calls.filter(c => c.method === 'connection.join').length, 1);
+});
+test('hud.read is a read: a title is awaited and the sidebar and boss bars are matched', async () => {
+  let polls = 0;
+  const bridge = mock({
+    'info.status': () => ({ bridgeProtocol: 2, readOnlyMethods: [...reads, 'hud.read'] }),
+    'hud.read': () => ({ sidebar: { title: 'KHRAAL', lines: [{ text: 'Argent : 10', score: 1 }] }, bossBars: [{ name: 'Titan', progress: 0.5 }], ...(++polls > 2 ? { title: 'Victoire' } : {}) }),
+  });
+  const spec = scenario([{ call: 'hud.read', retry: { timeout: 1, interval: 0.01 }, expect: { title: 'Victoire', contains: { 'sidebar.lines.0.text': 'Argent' }, includes: { bossBars: { name: 'titan' } } } }]);
+  validateScenario(spec);
+  assert.equal((await run(spec, bridge)).status, 'PASS'); assert.equal(polls, 3);
 });

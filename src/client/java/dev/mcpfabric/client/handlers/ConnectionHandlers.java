@@ -7,6 +7,7 @@ import dev.mcpfabric.bridge.RpcRouter;
 import dev.mcpfabric.client.ClientMc;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ServerData;
@@ -42,6 +43,8 @@ public final class ConnectionHandlers {
 		o.addProperty("inWorld", mc.level != null && mc.player != null);
 		o.addProperty("serverAddress", server == null ? null : server.ip);
 		o.addProperty("screen", screen == null ? null : screen.getClass().getName());
+		// Why the last connection ended, as shown to the player (kick, ban, refused connection...).
+		if (screen instanceof DisconnectedScreen lost) o.addProperty("disconnectMessage", lost.getNarrationMessage().getString());
 		return o;
 	}
 

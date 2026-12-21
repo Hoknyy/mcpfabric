@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 
 const STEP_KEYS = new Set(['call', 'args', 'expect', 'expect_chat', 'console', 'wait', 'log', 'retry', 'timeout', 'interval', 'optional', 'save', 'screenshot', 'when']);
-const SAFE_READS = new Set(['info.status', 'info.capabilities', 'player.getState', 'player.getInventory', 'player.getEquipment', 'player.getStatusEffects', 'container.read', 'gui.list', 'chat.getRecent', 'events.getRecent', 'vision.screenshot', 'vision.describeScene', 'nav.status', 'control.status', 'connection.status', 'players.tabList']);
+const SAFE_READS = new Set(['info.status', 'info.capabilities', 'player.getState', 'player.getInventory', 'player.getEquipment', 'player.getStatusEffects', 'container.read', 'gui.list', 'chat.getRecent', 'events.getRecent', 'vision.screenshot', 'vision.describeScene', 'nav.status', 'control.status', 'connection.status', 'players.tabList', 'hud.read']);
 const STALE_CLICK_RETRIES = 5;
 const slotItem = (container, slot) => (container?.items ?? []).find(item => item.slot === slot);
 const sameItem = (a, b) => a === undefined ? b === undefined
@@ -190,6 +190,31 @@ export function assertTarget(state, cfg, bound) {
   if (!cfg.serverAddress || state.serverAddress.toLowerCase() !== cfg.serverAddress.toLowerCase()) throw new Error('Wrong server: refusing mutations.');
   if (cfg.player && state.name.toLowerCase() !== cfg.player.toLowerCase()) throw new Error('Wrong player: refusing mutations.');
   if (bound && (state.uuid !== bound.uuid || state.serverAddress !== bound.serverAddress)) throw new Error('Client identity/connection changed during the run.');
+}
+// Brings a client that is outside any world (title or disconnected screen) onto the configured server.
+// One attempt only: a ban, a whitelist refusal or a maintenance ends here with the message on screen.
+// Resolves to true when it joined, false when the client was already in a world (checked by the run).
+export async function ensureConnected(bridge, cfg, { timeout = 90, stable = 3, interval = 0.5, signal } = {}) {
+  const started = await bridge.call('connection.status');
+  if (started.inWorld) return false;
+  if (!cfg.serverAddress) throw new Error('config.serverAddress is required to join.');
+  await bridge.call('connection.join', { address: cfg.serverAddress });
+  const deadline = Date.now() + timeout * 1000;
+  let since, last;
+  while (Date.now() < deadline) {
+    if (signal?.aborted) throw new Error('Run interrupted.');
+    await sleep(interval * 1000);
+    const status = await bridge.call('connection.status');
+    if (status.disconnectMessage) throw new Error('Connection refused or lost: ' + status.disconnectMessage);
+    // The proxy may move the player (anti-bot check, lobby): wait until the same world lasts.
+    const state = status.inWorld ? await bridge.call('player.getState').catch(() => undefined) : undefined;
+    if (!state || state.dimension !== last?.dimension) since = undefined;
+    last = state;
+    if (!state) continue;
+    since ??= Date.now();
+    if (Date.now() - since >= stable * 1000) { assertTarget(state, cfg); return true; }
+  }
+  throw new Error('The client did not reach ' + cfg.serverAddress + ' within ' + timeout + ' s.');
 }
 export async function waitForChat(bridge, needles, cursor, timeout = 6, interval = 0.2) {
   if (!cursor) throw new Error('expect_chat requires a preceding action and its event cursor.');
