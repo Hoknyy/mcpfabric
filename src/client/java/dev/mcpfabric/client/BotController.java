@@ -240,9 +240,7 @@ public final class BotController {
 		double horiz = Math.sqrt(dx * dx + dz * dz);
 
 		float yaw = (float) (Mth.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0F;
-		p.setYRot(yaw);
-		p.setYHeadRot(yaw);
-		p.setYBodyRot(yaw);
+		ClientMc.turn(p, yaw, p.getXRot());
 
 		fwd = true;
 		back = left = right = false;

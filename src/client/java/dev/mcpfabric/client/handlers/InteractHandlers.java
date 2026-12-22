@@ -167,10 +167,7 @@ public final class InteractHandlers {
 		Vec3 d = target.subtract(p.getEyePosition());
 		float yaw = (float) (Mth.atan2(d.z, d.x) * (180.0 / Math.PI)) - 90.0F;
 		float pitch = (float) (-(Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * (180.0 / Math.PI)));
-		p.setYRot(yaw);
-		p.setXRot(Mth.clamp(pitch, -90.0F, 90.0F));
-		p.setYHeadRot(yaw);
-		p.setYBodyRot(yaw);
+		ClientMc.turn(p, yaw, pitch);
 	}
 
 	/**

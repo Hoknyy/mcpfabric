@@ -14,16 +14,23 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
@@ -85,11 +92,17 @@ public final class VisionHandlers {
 			if (!Double.isFinite(maxDistance) || maxDistance <= 0 || maxDistance > 128 || cols < 1 || cols > 33 || rows < 1 || rows > 33) {
 				throw RpcException.badRequest("Scene bounds: distance (0,128], columns 1-33, rows 1-33.");
 			}
+			double entityRadius = ctx.optDouble("entityRadius", 16.0);
+			int maxEntities = ctx.optInt("maxEntities", 50);
+			String entityFilter = ctx.optString("entityFilter", null);
+			if (!Double.isFinite(entityRadius) || entityRadius <= 0 || entityRadius > 128 || maxEntities < 1 || maxEntities > 200) {
+				throw RpcException.badRequest("Scene bounds: entityRadius (0,128], maxEntities 1-200.");
+			}
 
 			JsonObject o = new JsonObject();
 			Vec3 eye = p.getEyePosition();
 			o.add("eye", vec(eye));
-			o.addProperty("yaw", p.getYRot());
+			o.addProperty("yaw", Mth.wrapDegrees(p.getYRot()));
 			o.addProperty("pitch", p.getXRot());
 
 			// What the crosshair is on.
@@ -104,7 +117,8 @@ public final class VisionHandlers {
 			} else if (hit instanceof EntityHitResult ehr) {
 				JsonObject la = new JsonObject();
 				la.addProperty("type", "entity");
-				la.addProperty("id", BuiltInRegistries.ENTITY_TYPE.getKey(ehr.getEntity().getType()).toString());
+				la.addProperty("id", typeId(ehr.getEntity()));
+				la.addProperty("uuid", ehr.getEntity().getUUID().toString());
 				la.addProperty("name", ehr.getEntity().getName().getString());
 				o.add("lookingAt", la);
 			} else {
@@ -129,8 +143,42 @@ public final class VisionHandlers {
 				}
 			}
 			o.add("rays", grid);
+			addEntities(o, level, p, entityRadius, maxEntities, entityFilter);
 			return o;
 		}));
+	}
+
+	/**
+	 * Entities the server sent to this client around the player, nearest first. Unlike
+	 * {@code entities.query} it needs no integrated server, so it also finds the plugin NPCs of a remote one.
+	 */
+	private static void addEntities(JsonObject o, ClientLevel level, LocalPlayer p, double radius, int max, @Nullable String filter) {
+		String wanted = filter == null ? "" : filter.toLowerCase(Locale.ROOT);
+		List<Entity> found = new ArrayList<>();
+		for (Entity e : level.entitiesForRendering()) {
+			if (e == p || e.distanceTo(p) > radius) continue;
+			String searched = typeId(e) + "\n" + e.getName().getString() + "\n" + e.getDisplayName().getString();
+			if (searched.toLowerCase(Locale.ROOT).contains(wanted)) found.add(e);
+		}
+		found.sort(Comparator.comparingDouble(e -> e.distanceTo(p)));
+
+		JsonArray entities = new JsonArray();
+		for (Entity e : found.subList(0, Math.min(max, found.size()))) {
+			JsonObject entry = new JsonObject();
+			entry.addProperty("uuid", e.getUUID().toString());
+			entry.addProperty("id", typeId(e));
+			entry.addProperty("name", e.getName().getString());
+			entry.addProperty("displayName", e.getDisplayName().getString());
+			entry.add("pos", vec(e.position()));
+			entry.addProperty("distance", e.distanceTo(p));
+			entities.add(entry);
+		}
+		o.addProperty("entityCount", found.size());
+		o.add("entities", entities);
+	}
+
+	private static String typeId(Entity e) {
+		return BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString();
 	}
 
 	/** The main framebuffer. {@code Minecraft.getMainRenderTarget()} moved to {@code gameRenderer.mainRenderTarget()} in 26.2. */

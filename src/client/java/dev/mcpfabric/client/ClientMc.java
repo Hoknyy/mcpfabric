@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
 
 /** Null-safe access to client singletons + scheduling onto the render thread. */
 public final class ClientMc {
@@ -33,6 +34,18 @@ public final class ClientMc {
 		MultiPlayerGameMode g = mc().gameMode;
 		if (g == null) throw RpcException.noClientPlayer();
 		return g;
+	}
+
+	/**
+	 * Turn the player like a mouse does: yaw keeps counting past 180 and takes the shorter way round.
+	 * Jumping from 179 to -179 is a 358 degree turn to the server, which anticheats flag.
+	 */
+	public static void turn(LocalPlayer p, float yaw, float pitch) {
+		float continuous = p.getYRot() + Mth.wrapDegrees(yaw - p.getYRot());
+		p.setYRot(continuous);
+		p.setXRot(Mth.clamp(pitch, -90.0F, 90.0F));
+		p.setYHeadRot(continuous);
+		p.setYBodyRot(continuous);
 	}
 
 	/** Run a task on the render thread and wait for the result. */

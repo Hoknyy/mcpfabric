@@ -504,7 +504,7 @@ export const TOOLS: ToolDef[] = [
     name: "use_entity",
     method: "interact.useEntity",
     title: "Interact with entity",
-    description: "Client-only. Turn to an entity and right-click it by UUID (e.g. a plugin NPC, a villager, a horse). Fails when it is out of reach: move closer first.",
+    description: "Client-only. Turn to an entity and right-click it by UUID, as listed by describe_scene (e.g. a plugin NPC, a villager, a horse). Fails when it is out of reach: move closer first.",
     inputSchema: { uuid: z.string() },
   },
   {
@@ -679,11 +679,14 @@ export const TOOLS: ToolDef[] = [
     method: "vision.describeScene",
     title: "Describe visible scene",
     description:
-      "Client-only. Produce a structured, text description of what is visible: the block/entity directly under the crosshair, a grid of raycasts across the field of view, and nearby visible entities. A cheap alternative to a screenshot for non-vision models.",
+      "Client-only. Produce a structured, text description of what is visible: the block/entity directly under the crosshair, a grid of raycasts across the field of view, and the entities around the player (uuid, type, name, displayName, pos), nearest first. Works on remote servers, so it is how to find the UUID of a plugin NPC for use_entity. A cheap alternative to a screenshot for non-vision models.",
     inputSchema: {
       maxDistance: z.number().min(1).max(128).optional().default(48),
       rayColumns: z.number().int().min(1).max(33).optional().default(9),
       rayRows: z.number().int().min(1).max(33).optional().default(5),
+      entityRadius: z.number().min(1).max(128).optional().default(16).describe("Radius around the player for the entity list."),
+      entityFilter: z.string().optional().describe('Keep entities whose type, name or display name contains this text, ignoring case, e.g. "villager".'),
+      maxEntities: z.number().int().min(1).max(200).optional().default(50),
     },
     annotations: READ,
   },

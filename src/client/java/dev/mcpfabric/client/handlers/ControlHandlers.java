@@ -48,8 +48,7 @@ public final class ControlHandlers {
 			if (ctx.has("pitch")) pitch = (float) ctx.getDouble("pitch");
 			if (ctx.has("deltaYaw")) yaw += (float) ctx.getDouble("deltaYaw");
 			if (ctx.has("deltaPitch")) pitch += (float) ctx.getDouble("deltaPitch");
-			pitch = Mth.clamp(pitch, -90.0F, 90.0F);
-			applyLook(p, yaw, pitch);
+			ClientMc.turn(p, yaw, pitch);
 			return look(p);
 		}));
 
@@ -61,7 +60,7 @@ public final class ControlHandlers {
 			double horiz = Math.sqrt(dx * dx + dz * dz);
 			float yaw = (float) (Mth.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0F;
 			float pitch = (float) (-(Mth.atan2(dy, horiz) * (180.0 / Math.PI)));
-			applyLook(p, yaw, Mth.clamp(pitch, -90.0F, 90.0F));
+			ClientMc.turn(p, yaw, pitch);
 			return look(p);
 		}));
 
@@ -77,16 +76,9 @@ public final class ControlHandlers {
 		}));
 	}
 
-	private static void applyLook(LocalPlayer p, float yaw, float pitch) {
-		p.setYRot(yaw);
-		p.setXRot(pitch);
-		p.setYHeadRot(yaw);
-		p.setYBodyRot(yaw);
-	}
-
 	private static JsonObject look(LocalPlayer p) {
 		JsonObject o = new JsonObject();
-		o.addProperty("yaw", p.getYRot());
+		o.addProperty("yaw", Mth.wrapDegrees(p.getYRot()));
 		o.addProperty("pitch", p.getXRot());
 		return o;
 	}

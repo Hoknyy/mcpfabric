@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added (`0.2.2-lato.6`)
+- `vision.describeScene` lists the entities around the player (`entities`, with `entityRadius`,
+  `entityFilter` and `maxEntities`) and gives the UUID of the one under the crosshair. On a remote
+  server nothing gave a UUID before, so `use_entity` could not be used there.
+
+### Fixed (`0.2.2-lato.6`)
+- Looking and walking turn the shorter way round. Yaw jumped from 179 to -179, a 358 degree turn for
+  the server, which Grim flagged (AimModulo360). Reported yaw stays between -180 and 180.
+
 ### Added (`0.2.2-lato.5`)
 - `hud.read` (`hud_read`): sidebar, boss bars, action bar, title and subtitle as plain text.
 - MCP tools `connection_status`, `connection_join` and `connection_disconnect`; the status now
