@@ -21,13 +21,11 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.Locale;
 import java.util.UUID;
 
 /** Interaction: break/place blocks, use items, attack/use entities, drop held item. */
 public final class InteractHandlers {
-	/** Extra reach the server allows for entity interactions (ServerGamePacketListenerImpl uses 3.0). */
-	private static final double ENTITY_REACH_BUFFER = 3.0;
-
 	private InteractHandlers() {}
 
 	public static void register(RpcRouter router) {
@@ -86,7 +84,7 @@ public final class InteractHandlers {
 				LocalPlayer p = ClientMc.player();
 				HitResult crosshair = ClientMc.mc().hitResult;
 				// Like a vanilla right-click: the entity or block under the crosshair first, the item on its own last.
-				if (crosshair instanceof EntityHitResult hit && canReach(p, hit.getEntity(), 0.0)) {
+				if (crosshair instanceof EntityHitResult hit && canReach(p, hit.getEntity())) {
 					InteractionResult result = interact(gm, p, hit.getEntity(), hit);
 					if (result.consumesAction()) return useResult("entity", result);
 				} else if (crosshair instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
@@ -112,23 +110,21 @@ public final class InteractHandlers {
 			String uuid = ctx.getString("uuid");
 			// Click it like a player does: look at the middle of the entity, then right-click the spot the
 			// look ray meets. Plugin NPCs and armor stands act on that positioned click.
-			String tooFar = ClientMc.call(() -> {
+			ClientMc.call(() -> {
 				requireControl();
 				LocalPlayer p = ClientMc.player();
 				Entity e = findEntity(uuid);
-				// The server ignores interactions beyond its range: neither turn for them nor send them.
-				if (!canReach(p, e, ENTITY_REACH_BUFFER)) return e.getName().getString();
+				lookHitInReach(p, e); // Neither turn for an entity out of reach nor click it.
 				lookAt(p, e.getBoundingBox().getCenter());
 				return null;
 			});
-			if (tooFar != null) throw RpcException.badRequest(tooFar + " is beyond the interaction range; move closer first.");
 			awaitRotation();
 			return ClientMc.call(() -> {
 				requireControl();
 				LocalPlayer p = ClientMc.player();
 				Entity e = findEntity(uuid);
 				// Taken now, not when aiming: the entity may have moved while the rotation was sent.
-				return useResult("entity", interact(ClientMc.gameMode(), p, e, new EntityHitResult(e, lookHit(p, e))));
+				return useResult("entity", interact(ClientMc.gameMode(), p, e, new EntityHitResult(e, lookHitInReach(p, e))));
 			});
 		});
 
@@ -156,11 +152,11 @@ public final class InteractHandlers {
 		/*return gm.interact(p, e, hit, InteractionHand.MAIN_HAND);*/
 	}
 
-	private static boolean canReach(LocalPlayer p, Entity e, double buffer) {
+	private static boolean canReach(LocalPlayer p, Entity e) {
 		//? if <1.21.11 {
-		return p.canInteractWithEntity(e, buffer);
+		return p.canInteractWithEntity(e, 0.0);
 		//?} else
-		/*return p.isWithinEntityInteractionRange(e, buffer);*/
+		/*return p.isWithinEntityInteractionRange(e, 0.0);*/
 	}
 
 	private static void lookAt(LocalPlayer p, Vec3 target) {
@@ -180,6 +176,21 @@ public final class InteractHandlers {
 		if (box.contains(eye)) return eye;
 		Vec3 center = box.getCenter();
 		return box.clip(eye, eye.add(center.subtract(eye).scale(2.0))).orElse(center);
+	}
+
+	/**
+	 * {@link #lookHit}, refused beyond the range a player's own crosshair has. The vanilla server accepts
+	 * three more blocks as lag margin, but no real client clicks there and anticheats reject it.
+	 */
+	private static Vec3 lookHitInReach(LocalPlayer p, Entity e) throws RpcException {
+		Vec3 hit = lookHit(p, e);
+		double distance = p.getEyePosition().distanceTo(hit);
+		double range = p.entityInteractionRange();
+		if (distance > range) {
+			throw RpcException.badRequest(String.format(Locale.ROOT,
+					"The entity is %.1f blocks away, beyond the interaction range (%.1f); move closer first.", distance, range));
+		}
+		return hit;
 	}
 
 	/**
