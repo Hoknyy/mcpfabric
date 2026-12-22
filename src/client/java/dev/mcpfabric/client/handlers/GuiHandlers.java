@@ -203,7 +203,9 @@ public final class GuiHandlers {
 		for (char c : text.toCharArray()) {
 			//? if <1.21.9 {
 			s.charTyped(c, 0);
-			//?} else
+			//?} else if <26.1 {
+			/*s.charTyped(new CharacterEvent(c, 0));
+			*///?} else
 			/*s.charTyped(new CharacterEvent(c));*/
 		}
 		if (ctx.optBool("enter", false)) {

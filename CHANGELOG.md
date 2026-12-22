@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+- The mod builds again for 1.21.9 to 1.21.11, where `CharacterEvent` still takes the modifiers.
+
 ### Fixed (`0.2.2-lato.7`)
 - `use_entity` refuses beyond the player's own range (3 blocks in survival) instead of the server's
   lag margin (6). Grim rejected those far clicks (Reach) and the NPC menu did not open.
