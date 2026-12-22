@@ -6,6 +6,7 @@ import dev.mcpfabric.client.handlers.ClientChatHandlers;
 import dev.mcpfabric.client.handlers.ConnectionHandlers;
 import dev.mcpfabric.client.handlers.ControlHandlers;
 import dev.mcpfabric.client.handlers.GuiHandlers;
+import dev.mcpfabric.client.handlers.HudHandlers;
 import dev.mcpfabric.client.handlers.InteractHandlers;
 import dev.mcpfabric.client.handlers.InventoryHandlers;
 import dev.mcpfabric.client.handlers.LocalPlayerHandlers;
@@ -37,6 +38,7 @@ public class McpFabricClient implements ClientModInitializer {
 		ConnectionHandlers.register(router);
 		NavHandlers.register(router);
 		TabListHandlers.register(router);
+		HudHandlers.register(router);
 		ClientChatHandlers.register(router); // client variant of chat.send (speaks as local player)
 		ClientEvents.register(McpFabric.events());
 

@@ -489,7 +489,7 @@ export const TOOLS: ToolDef[] = [
     name: "use_item",
     method: "interact.useItem",
     title: "Use item / right-click",
-    description: "Client-only. Perform a right-click use with the held item on whatever is under the crosshair (or in air).",
+    description: "Client-only. Right-click like a player: the entity or block under the crosshair first, else the held item in the air. The result names the target (entity, block or air).",
     inputSchema: {},
   },
   {
@@ -504,7 +504,7 @@ export const TOOLS: ToolDef[] = [
     name: "use_entity",
     method: "interact.useEntity",
     title: "Interact with entity",
-    description: "Client-only. Right-click/interact with an entity by UUID (e.g. trade with a villager, mount a horse).",
+    description: "Client-only. Turn to an entity and right-click it by UUID, as listed by describe_scene (e.g. a plugin NPC, a villager, a horse). Fails when it is out of reach: move closer first.",
     inputSchema: { uuid: z.string() },
   },
   {
@@ -628,6 +628,41 @@ export const TOOLS: ToolDef[] = [
     },
   },
 
+  // ===== HUD and connection (client) =========================================================
+  {
+    name: "hud_read",
+    method: "hud.read",
+    title: "Read the HUD",
+    description:
+      "Client-only. Read the text the server shows on screen: sidebar (title and lines with their score), boss bars (name, progress 0-1, color, style), action bar, title and subtitle. Parts not on screen right now are absent; titles and the action bar only last a few seconds.",
+    inputSchema: {},
+    annotations: READ,
+  },
+  {
+    name: "connection_status",
+    method: "connection.status",
+    title: "Connection status",
+    description:
+      "Client-only. Report whether the client is in a world, on which server, which screen is open, and the message of the disconnected screen (kick, ban, refused connection). Works outside a world.",
+    inputSchema: {},
+    annotations: READ,
+  },
+  {
+    name: "connection_join",
+    method: "connection.join",
+    title: "Join a server",
+    description:
+      "Client-only, outside a world (title or disconnected screen). Connect to a server address listed in allowedJoinAddresses of mcpfabric.config.json; any other address is refused. Returns as soon as the connection starts: poll connection_status, then get_self. Do not retry after a ban, a whitelist refusal or a maintenance message.",
+    inputSchema: { address: z.string().describe("Exact address as listed in allowedJoinAddresses.") },
+  },
+  {
+    name: "connection_disconnect",
+    method: "connection.disconnect",
+    title: "Leave the server",
+    description: "Client-only. Leave the current multiplayer server, like the button of the pause menu.",
+    inputSchema: {},
+  },
+
   // ===== vision (client) =====================================================================
   {
     name: "screenshot",
@@ -644,11 +679,14 @@ export const TOOLS: ToolDef[] = [
     method: "vision.describeScene",
     title: "Describe visible scene",
     description:
-      "Client-only. Produce a structured, text description of what is visible: the block/entity directly under the crosshair, a grid of raycasts across the field of view, and nearby visible entities. A cheap alternative to a screenshot for non-vision models.",
+      "Client-only. Produce a structured, text description of what is visible: the block/entity directly under the crosshair, a grid of raycasts across the field of view, and the entities around the player (uuid, type, name, displayName, pos), nearest first. Works on remote servers, so it is how to find the UUID of a plugin NPC for use_entity. A cheap alternative to a screenshot for non-vision models.",
     inputSchema: {
       maxDistance: z.number().min(1).max(128).optional().default(48),
       rayColumns: z.number().int().min(1).max(33).optional().default(9),
       rayRows: z.number().int().min(1).max(33).optional().default(5),
+      entityRadius: z.number().min(1).max(128).optional().default(16).describe("Radius around the player for the entity list."),
+      entityFilter: z.string().optional().describe('Keep entities whose type, name or display name contains this text, ignoring case, e.g. "villager".'),
+      maxEntities: z.number().int().min(1).max(200).optional().default(50),
     },
     annotations: READ,
   },

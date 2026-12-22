@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { parse } from 'yaml';
 import { BridgeClient } from '../mcp-server/dist/bridge.js';
-import { runScenario, assertTarget, validateScenario } from './scenario.mjs';
+import { runScenario, assertTarget, validateScenario, ensureConnected } from './scenario.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export function parseArgs(argv) {
@@ -13,6 +13,7 @@ export function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--doctor') out.doctor = true;
+    else if (arg === '--no-join') out.noJoin = true;
     else if (arg === '--var') {
       const match = argv[++i]?.match(/^([a-zA-Z]\w*)=(.*)$/);
       if (!match) throw new Error('Expected --var name=value');
@@ -80,9 +81,14 @@ export async function main(argv = process.argv.slice(2)) {
   process.once('SIGINT', interrupt);
   process.once('SIGTERM', interrupt);
   try {
+    if (!args.noJoin && await ensureConnected(bridge, cfg, { signal: abort.signal })) console.log('joined ' + cfg.serverAddress);
     const report = await runScenario(scenario, { bridge, cfg, artifacts: args.artifacts || resolve(HERE, 'artifacts'), vars: args.vars, signal: abort.signal, consoleCommand: (server, command) => consoleCommand(cfg, server, command) });
     console.log(report.status + ' — ' + scenario.name + (report.error ? ': ' + report.error : ''));
     console.log('report: ' + resolve(report.artifactDirectory, 'report.json'));
     return report.status === 'PASS' ? 0 : 1;
+  } catch (err) {
+    // The run closes the bridge itself; a failed join must release the control lease here.
+    await bridge.close().catch(() => {});
+    throw err;
   } finally { process.off('SIGINT', interrupt); process.off('SIGTERM', interrupt); }
 }

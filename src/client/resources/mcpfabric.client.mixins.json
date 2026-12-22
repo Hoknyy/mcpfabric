@@ -4,6 +4,8 @@
 	"package": "dev.mcpfabric.client.mixin",
 	"compatibilityLevel": "JAVA_${java_dep}",
 	"client": [
+		"BossHealthOverlayAccessor",
+		"HudTextAccessor",
 		"PlayerTabOverlayAccessor"
 	],
 	"injectors": {

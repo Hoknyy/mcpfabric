@@ -6,7 +6,7 @@ Minecraft. Les actions restent soumises aux permissions du joueur sur le serveur
 ## Préparation
 
 1. Construire le MCP : `cd mcp-server`, `npm ci`, `npm run build`.
-2. Installer le JAR Lato `0.2.2-lato.3+26.2` dans le profil Fabric 26.2, puis redémarrer Minecraft.
+2. Installer le JAR Lato `0.2.2-lato.7+26.2` dans le profil Fabric 26.2, puis redémarrer Minecraft.
 3. Depuis `harness`, `npm ci`, puis `node runner.mjs --doctor` une fois connecté au staging.
 
 Le doctor compare l'identité réellement renvoyée par le mod et l'adresse du serveur avec
@@ -83,6 +83,28 @@ teardown:
   n'exige pas de monde chargé mais seulement l'adresse de la configuration, qui doit
   aussi figurer dans `allowedJoinAddresses` du mod ; relire ensuite `player.getState`
   avec `retry` pour réassocier l'identité.
+- Client hors du monde (écran titre ou « Déconnecté ») : le lanceur rejoint lui-même
+  `serverAddress` avant la première étape, une seule fois, attend un monde stable puis vérifie
+  l'identité. Un refus (ban, liste d'accès, maintenance) arrête le run avec le message affiché
+  par le jeu. `--no-join` garde l'ancien comportement ; `--doctor` ne rejoint jamais.
+- `hud.read` (lecture seule) : `sidebar` (`title`, `lines` avec `text`, `score`, `scoreText`),
+  `bossBars` (`name`, `progress`, `color`, `style`), `actionBar`, `title`, `subtitle`. Une partie
+  absente de l'écran est absente du résultat ; un titre ne dure que quelques secondes, donc
+  utiliser `retry` avec un intervalle court.
+- `vision.describeScene` (lecture seule) : `entities` liste les entités autour du joueur, la plus
+  proche d'abord (`uuid`, `id`, `name`, `displayName`, `pos`, `distance`). `entityFilter` garde
+  celles dont le type ou le nom contient le texte. Les PNJ
+  FancyNpcs ont un nom brouillé : les filtrer par type et position. Clic droit sur un PNJ à portée
+  (3 blocs en survie, sinon erreur) :
+
+  ```yaml
+  - call: vision.describeScene
+    args: { entityRadius: 4, entityFilter: "minecraft:player" }
+    expect: { entityCount: 1 }
+    save: scene
+  - call: interact.useEntity
+    args: { uuid: "{{scene.entities.0.uuid}}" }
+  ```
 - `continueOnError` : poursuit les étapes, mais conserve le statut FAIL.
 
 Assertions : égalité sur chemin (`title`, `items.0.name`), `itemAt`, `loreContains`,

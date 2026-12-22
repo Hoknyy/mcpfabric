@@ -6,6 +6,7 @@ import dev.mcpfabric.bridge.RpcRouter;
 import dev.mcpfabric.client.ClientMc;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
@@ -27,7 +28,7 @@ public final class LocalPlayerHandlers {
 			o.addProperty("x", p.getX());
 			o.addProperty("y", p.getY());
 			o.addProperty("z", p.getZ());
-			o.addProperty("yaw", p.getYRot());
+			o.addProperty("yaw", Mth.wrapDegrees(p.getYRot()));
 			o.addProperty("pitch", p.getXRot());
 			JsonObject motion = new JsonObject();
 			motion.addProperty("x", p.getDeltaMovement().x);

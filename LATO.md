@@ -35,13 +35,16 @@ Fait (branche `lato/dev`) :
   (UUID, nom, nom affiché, mode de jeu, latence, listé ou non), en-tête et pied du
   tab en texte brut (accesseur mixin client) ; assertions `includes` / `excludes`
   du harnais ;
+- `hud.read` (lecture seule) : tableau latéral, barres de boss, barre d'action, titre et
+  sous-titre en texte brut (accesseurs mixin client) ;
+- `vision.describeScene` : entités autour du joueur avec leur UUID, aussi sur un serveur
+  distant ; c'est ainsi qu'on trouve un PNJ pour `interact.useEntity` ;
 - Compatibilité : API d'événements GUI par records à partir de 1.21.9
   (`MouseButtonEvent`, `CharacterEvent`, `KeyEvent`) ; accès à l'écran courant
   via `mc.gui.screen()` à partir de 26.2.
 
 Reste à faire :
 
-- `hud.read` : sidebar, bossbar, actionbar, titres ;
 - `chat.subscribe` : flux chat au lieu du polling ;
 - `events` étendus : ouverture/fermeture d'écran, pickup, level up, mort ;
 - `container.move` : déplacement slot→slot en une commande.
